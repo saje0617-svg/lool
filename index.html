@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recordar vencimientos</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vencimientos">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#eef2f6; --surface:#fff; --ink:#172033; --muted:#55627a; --line:#cfd8e3;
+  --accent:#0f766e; --accent-ink:#fff;
+  --late:#b42318; --late-bg:#fde8e6; --soon:#9a5b00; --soon-bg:#fff1cc; --ok:#0f766e; --ok-bg:#d9f3ef;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0e1522; --surface:#17212f; --ink:#e8eef7; --muted:#9fb0c7; --line:#2b3a50;
+    --accent:#2dd4bf; --accent-ink:#04201d;
+    --late:#ffb4ab; --late-bg:#4a1b17; --soon:#f2c14e; --soon-bg:#40320a; --ok:#5eead4; --ok-bg:#0f3a35;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0e1522; --surface:#17212f; --ink:#e8eef7; --muted:#9fb0c7; --line:#2b3a50;
+  --accent:#2dd4bf; --accent-ink:#04201d;
+  --late:#ffb4ab; --late-bg:#4a1b17; --soon:#f2c14e; --soon-bg:#40320a; --ok:#5eead4; --ok-bg:#0f3a35;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:42rem;margin:0 auto;padding:1.4rem 1rem 4rem}
+h1,h2{font-family:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(1.9rem,7vw,2.8rem);font-weight:800;letter-spacing:-.02em;padding-right:4.5rem}
+h2{font-size:1.3rem;font-weight:700;margin:1.8rem 0 .7rem}
+.lead{color:var(--muted);margin:.5rem 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem;margin-top:1.2rem}
+label{display:block;font-weight:700;font-size:.95rem;margin-bottom:.25rem}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:.65rem .75rem;min-height:2.9rem}
+.row{display:grid;gap:.8rem;grid-template-columns:1fr}
+@media (min-width:34rem){.row{grid-template-columns:2fr 1.2fr 1.2fr}}
+button{font:700 1rem "Atkinson Hyperlegible",sans-serif;cursor:pointer;border-radius:10px;min-height:2.75rem;padding:.5rem 1rem;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);margin-top:.9rem;width:100%}
+button.small{min-height:2.4rem;padding:.3rem .75rem;font-size:.92rem}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.msg{margin-top:.8rem;padding:.65rem .85rem;border-radius:10px;font-weight:700;display:none}
+.msg.err{display:block;background:var(--late-bg);color:var(--late)}
+.msg.warn{display:block;background:var(--soon-bg);color:var(--soon)}
+.msg .acts{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:1.2rem}
+.stat{border-radius:12px;padding:.7rem .8rem;font-weight:700}
+.stat span{display:block;font:800 1.7rem "Bricolage Grotesque",sans-serif;line-height:1.1}
+.stat.late{background:var(--late-bg);color:var(--late)}
+.stat.soon{background:var(--soon-bg);color:var(--soon)}
+.stat.ok{background:var(--ok-bg);color:var(--ok)}
+.filters{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.item{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;align-items:center;background:var(--surface);border:1px solid var(--line);border-left-width:6px;border-radius:12px;padding:.8rem .9rem}
+.item.late{border-left-color:var(--late)}.item.soon{border-left-color:var(--soon)}.item.ok{border-left-color:var(--ok)}.item.done{opacity:.6}
+.ico{font-size:1.6rem;grid-row:1/3}
+.name{font-weight:700;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:.93rem}
+.badge{display:inline-block;font-weight:700;font-size:.85rem;padding:.1rem .55rem;border-radius:99px;margin-right:.4rem}
+.badge.late{background:var(--late-bg);color:var(--late)}.badge.soon{background:var(--soon-bg);color:var(--soon)}.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.btns{grid-column:1/3;display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem}
+.empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:12px;padding:1.2rem;color:var(--muted);text-align:center}
+.theme{position:fixed;top:calc(.6rem + env(safe-area-inset-top,0px));right:.7rem;border-radius:99px;min-height:2.4rem;padding:.3rem .8rem;font-size:.85rem;z-index:5}
+.note{font-size:.9rem;color:var(--muted);margin-top:2rem}
+</style>
+</head>
+<body>
+<button class="theme" id="theme" type="button" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+<main>
+  <h1>Recordar vencimientos</h1>
+  <p class="lead">Registra facturas, seguros, citas médicas y suscripciones. Te mostramos qué vence pronto y avisamos 7 días y 1 día antes.</p>
+
+  <section class="card" aria-labelledby="addh">
+    <h2 id="addh" style="margin-top:0">Agregar un vencimiento</h2>
+    <div class="row">
+      <div><label for="name">Nombre</label><input id="name" maxlength="80" placeholder="Seguro SOAT" autocomplete="off"></div>
+      <div><label for="type">Tipo</label>
+        <select id="type">
+          <option value="factura">🧾 Factura</option>
+          <option value="seguro">🛡️ Seguro</option>
+          <option value="cita">🩺 Cita médica</option>
+          <option value="suscripcion">🔁 Suscripción</option>
+        </select></div>
+      <div><label for="date">Fecha</label><input id="date" type="date"></div>
+    </div>
+    <button class="main" id="add" type="button">Guardar vencimiento</button>
+    <div class="msg" id="msg" role="alert"></div>
+  </section>
+
+  <div class="stats" id="stats" aria-live="polite"></div>
+
+  <h2>Tus vencimientos</h2>
+  <div class="filters" id="filters" role="group" aria-label="Filtrar por tipo">
+    <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+    <button type="button" data-f="factura" aria-pressed="false">Facturas</button>
+    <button type="button" data-f="seguro" aria-pressed="false">Seguros</button>
+    <button type="button" data-f="cita" aria-pressed="false">Citas</button>
+    <button type="button" data-f="suscripcion" aria-pressed="false">Suscripciones</button>
+  </div>
+  <ul class="list" id="list"></ul>
+  <p class="note" id="note">Los datos se guardan solo en este navegador.</p>
+</main>
+<script>
+(function(){
+  var KEY='vencimientos-v1', ICON={factura:'🧾',seguro:'🛡️',cita:'🩺',suscripcion:'🔁'};
+  var LABEL={factura:'Factura',seguro:'Seguro',cita:'Cita médica',suscripcion:'Suscripción'};
+  var items=[], filter='todos', pending=null;
+  var $=function(id){return document.getElementById(id)};
+  var storageOk=true;
+
+  function load(){
+    try{var r=localStorage.getItem(KEY); if(r){var p=JSON.parse(r); if(Array.isArray(p)) items=p;}}
+    catch(e){storageOk=false}
+    if(!storageOk) $('note').textContent='Este navegador no permite guardar datos: tus vencimientos se perderán al cerrar la página.';
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){storageOk=false}}
+
+  function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+  function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+  function daysLeft(s){return Math.round((parse(s)-today())/86400000)}
+  function fmt(s){return parse(s).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+  function status(it){
+    var d=daysLeft(it.date);
+    if(it.done) return {k:'ok',t:'Hecho',d:d};
+    if(d<0) return {k:'late',t:'Vencido hace '+(-d)+(d===-1?' día':' días'),d:d};
+    if(d===0) return {k:'late',t:'Vence hoy',d:d};
+    if(d===1) return {k:'soon',t:'Aviso: vence mañana',d:d};
+    if(d<=7) return {k:'soon',t:'Aviso: faltan '+d+' días',d:d};
+    return {k:'ok',t:'Faltan '+d+' días',d:d};
+  }
+  function esc(s){return s.replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+  function msg(cls,html){var m=$('msg');m.className='msg '+cls;m.innerHTML=html}
+  function clearMsg(){var m=$('msg');m.className='msg';m.innerHTML='';pending=null}
+
+  function commit(it){
+    items.push(it);save();
+    $('name').value='';$('date').value='';clearMsg();render();$('name').focus();
+  }
+  function add(){
+    var name=$('name').value.trim(), date=$('date').value, type=$('type').value, miss=[];
+    if(!name) miss.push('el nombre');
+    if(!date) miss.push('la fecha');
+    if(miss.length){msg('err','No se guardó. Falta '+miss.join(' y ')+'.');return}
+    var it={id:Date.now()+''+Math.floor(Math.random()*1000),name:name,type:type,date:date,done:false};
+    if(daysLeft(date)<0){
+      pending=it;
+      msg('warn','Esa fecha ya pasó, así que no habrá aviso. ¿Guardarla igual?'+
+        '<div class="acts"><button type="button" class="small" id="yes">Guardar igual</button><button type="button" class="small" id="no">Cambiar la fecha</button></div>');
+      $('yes').onclick=function(){commit(pending)};
+      $('no').onclick=function(){clearMsg();$('date').focus()};
+      return;
+    }
+    commit(it);
+  }
+
+  function render(){
+    var late=0,soon=0,ok=0;
+    items.forEach(function(it){var s=status(it);if(it.done)return;if(s.k==='late')late++;else if(s.k==='soon')soon++;else ok++});
+    $('stats').innerHTML='<div class="stat late"><span>'+late+'</span>Vencidos o de hoy</div>'+
+      '<div class="stat soon"><span>'+soon+'</span>En aviso (7 días)</div>'+
+      '<div class="stat ok"><span>'+ok+'</span>Con tiempo</div>';
+    var list=items.filter(function(it){return filter==='todos'||it.type===filter})
+      .sort(function(a,b){return (a.done-b.done)||(parse(a.date)-parse(b.date))});
+    if(!list.length){
+      $('list').innerHTML='<li class="empty">'+(items.length?'No hay vencimientos de este tipo.':'Aún no tienes vencimientos. Agrega el primero arriba, por ejemplo tu seguro o una suscripción.')+'</li>';
+      return;
+    }
+    $('list').innerHTML=list.map(function(it){
+      var s=status(it);
+      return '<li class="item '+s.k+(it.done?' done':'')+'"><span class="ico" aria-hidden="true">'+ICON[it.type]+'</span>'+
+        '<div><div class="name">'+esc(it.name)+'</div><div class="meta">'+LABEL[it.type]+' · '+fmt(it.date)+'</div>'+
+        '<div style="margin-top:.3rem"><span class="badge '+s.k+'">'+s.t+'</span></div></div>'+
+        '<div class="btns"><button type="button" class="small" data-a="done" data-id="'+it.id+'">'+(it.done?'Reabrir':'Marcar como hecho')+'</button>'+
+        '<button type="button" class="small" data-a="del" data-id="'+it.id+'">Eliminar</button></div></li>';
+    }).join('');
+  }
+
+  $('add').addEventListener('click',add);
+  $('name').addEventListener('keydown',function(e){if(e.key==='Enter')add()});
+  $('list').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-a]');if(!b)return;
+    var id=b.getAttribute('data-id');
+    if(b.getAttribute('data-a')==='del'){
+      if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toca de nuevo para eliminar';return}
+      items=items.filter(function(i){return i.id!==id});
+    }else{
+      items.forEach(function(i){if(i.id===id)i.done=!i.done});
+    }
+    save();render();
+  });
+  $('filters').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-f]');if(!b)return;
+    filter=b.getAttribute('data-f');
+    document.querySelectorAll('#filters button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    render();
+  });
+  $('theme').addEventListener('click',function(){
+    var r=document.documentElement;
+    var dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+    r.setAttribute('data-theme',dark?'light':'dark');
+  });
+
+  load();render();
+})();
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
